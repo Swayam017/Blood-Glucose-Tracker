@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+server/.env
+client/.env
+
+# Build output
+client/dist/
+server/coverage/
+
+# Local PostgreSQL data (created by the optional local DB helper)
+.postgres-data/
+.postgres-socket/
+*.log
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
