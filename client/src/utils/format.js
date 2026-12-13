@@ -41,6 +41,16 @@ export function formatShortDate(dateString) {
   }).format(parseDate(dateString));
 }
 
+export function formatChartDate(dateString) {
+  if (!dateString) return '';
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${dateString}T00:00:00Z`));
+}
+
 export function formatRange(start, end) {
   if (start === end) {
     return formatLongDate(start);

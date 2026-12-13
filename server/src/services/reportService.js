@@ -1,17 +1,29 @@
 import { getStats, listReadings } from '../models/readingModel.js';
 import {
+  getCachedReport,
+  reportCacheKey,
+  setCachedReport,
+} from '../config/redis.js';
+import {
   firstDayOfMonth,
   previousMonthRange,
 } from '../utils/dateUtils.js';
 import { validateReportDate } from '../validators/readingValidator.js';
 
 async function buildReport(userId, reportType, startDate, endDate) {
+  const cacheKey = reportCacheKey(userId, reportType, startDate, endDate);
+  const cachedReport = await getCachedReport(cacheKey);
+
+  if (cachedReport) {
+    return cachedReport;
+  }
+
   const [stats, readings] = await Promise.all([
     getStats(userId, startDate, endDate),
     listReadings(userId, { from: startDate, to: endDate }),
   ]);
 
-  return {
+  const report = {
     report: reportType,
     range: {
       start: startDate,
@@ -25,6 +37,9 @@ async function buildReport(userId, reportType, startDate, endDate) {
     },
     readings,
   };
+
+  await setCachedReport(cacheKey, report);
+  return report;
 }
 
 export function getDailyReport(userId, requestedDate) {

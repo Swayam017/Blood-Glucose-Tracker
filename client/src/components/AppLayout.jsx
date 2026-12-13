@@ -3,10 +3,14 @@ import { useAuth } from '../context/AuthContext';
 import Icon from './Icon';
 import Logo from './Logo';
 
-const navigation = [
+const patientNavigation = [
   { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
   { to: '/readings', label: 'Readings', icon: 'readings' },
   { to: '/reports', label: 'Reports', icon: 'reports' },
+];
+
+const doctorNavigation = [
+  { to: '/doctor', label: 'Assigned patients', icon: 'user', end: true },
 ];
 
 function initials(name = '') {
@@ -21,13 +25,20 @@ function initials(name = '') {
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
+  const isDoctor = user?.role === 'doctor';
+  const navigation = isDoctor ? doctorNavigation : patientNavigation;
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-top">
-          <Logo />
-          <button className="icon-button mobile-logout" type="button" onClick={logout} aria-label="Log out">
+          <Logo to={isDoctor ? '/doctor' : '/'} />
+          <button
+            className="icon-button mobile-logout"
+            type="button"
+            onClick={logout}
+            aria-label="Log out"
+          >
             <Icon name="logout" size={19} />
           </button>
         </div>
@@ -51,7 +62,7 @@ export default function AppLayout() {
             <span className="avatar">{initials(user?.name)}</span>
             <span className="user-copy">
               <strong>{user?.name}</strong>
-              <small>{user?.email}</small>
+              <small>{isDoctor ? 'Doctor' : user?.email}</small>
             </span>
           </div>
           <button className="btn btn-ghost btn-full" type="button" onClick={logout}>

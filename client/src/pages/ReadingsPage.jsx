@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
 import ErrorBanner from '../components/ErrorBanner';
@@ -6,15 +6,21 @@ import Icon from '../components/Icon';
 import LoadingState from '../components/LoadingState';
 import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
+import Pagination from '../components/Pagination';
 import ReadingForm from '../components/ReadingForm';
 import ReadingsTable from '../components/ReadingsTable';
 import { getErrorMessage } from '../services/api';
-import { deleteReading as removeReading, getReadings } from '../services/readingsService';
+import { deleteReading as removeReading, getReadingsPage } from '../services/readingsService';
 import { SLOT_LABELS, formatLongDate } from '../utils/format';
+
+const PAGE_SIZE = 8;
 
 export default function ReadingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [readings, setReadings] = useState([]);
+  const [pagination, setPagination] = useState(null);
+  const [page, setPage] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [formOpen, setFormOpen] = useState(false);
@@ -24,22 +30,30 @@ export default function ReadingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
-  const loadReadings = useCallback(async () => {
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     setError('');
 
-    try {
-      setReadings(await getReadings());
-    } catch (requestError) {
-      setError(getErrorMessage(requestError, 'Unable to load your readings.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    getReadingsPage({ page, limit: PAGE_SIZE })
+      .then((data) => {
+        if (!active) return;
+        setReadings(data.readings);
+        setPagination(data.pagination);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(getErrorMessage(requestError, 'Unable to load your readings.'));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  useEffect(() => {
-    loadReadings();
-  }, [loadReadings]);
+    return () => {
+      active = false;
+    };
+  }, [page, reloadKey]);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -69,7 +83,10 @@ export default function ReadingsPage() {
   function handleSaved(_savedReading, wasEditing) {
     closeForm();
     setNotice(wasEditing ? 'Reading updated successfully.' : 'Reading added successfully.');
-    loadReadings();
+
+    // New readings are sorted by date, so the newest entry belongs on page 1.
+    if (!wasEditing) setPage(1);
+    setReloadKey((key) => key + 1);
   }
 
   function askToDelete(reading) {
@@ -85,15 +102,22 @@ export default function ReadingsPage() {
 
     try {
       await removeReading(deleteTarget.id);
-      setReadings((previous) => previous.filter((item) => item.id !== deleteTarget.id));
       setDeleteTarget(null);
       setNotice('Reading deleted successfully.');
+
+      if (readings.length === 1 && page > 1) {
+        setPage(page - 1);
+      } else {
+        setReloadKey((key) => key + 1);
+      }
     } catch (requestError) {
       setDeleteError(getErrorMessage(requestError, 'Unable to delete this reading.'));
     } finally {
       setDeleting(false);
     }
   }
+
+  const totalReadings = pagination?.total ?? readings.length;
 
   return (
     <div className="page">
@@ -102,7 +126,7 @@ export default function ReadingsPage() {
         subtitle={
           loading
             ? 'Loading your readings...'
-            : `${readings.length} reading${readings.length === 1 ? '' : 's'} recorded`
+            : `${totalReadings} reading${totalReadings === 1 ? '' : 's'} recorded`
         }
         action={
           <button className="btn btn-primary" type="button" onClick={openNewForm}>
@@ -122,7 +146,9 @@ export default function ReadingsPage() {
         </div>
       )}
 
-      {error && <ErrorBanner message={error} onRetry={loadReadings} />}
+      {error && (
+        <ErrorBanner message={error} onRetry={() => setReloadKey((key) => key + 1)} />
+      )}
 
       {loading ? (
         <LoadingState label="Loading your readings..." />
@@ -130,20 +156,49 @@ export default function ReadingsPage() {
         <div className="card">
           <EmptyState
             icon="drop"
-            title="Your log is ready when you are"
-            message="Add your first glucose reading. You can record up to four readings per day."
+            title={totalReadings === 0 ? 'Your log is ready when you are' : 'Nothing on this page'}
+            message={
+              totalReadings === 0
+                ? 'Add your first glucose reading. You can record up to four readings per day.'
+                : 'Go back to the previous page to see your readings.'
+            }
             action={
-              <button className="btn btn-primary" type="button" onClick={openNewForm}>
-                <Icon name="plus" size={18} />
-                Add reading
-              </button>
+              totalReadings === 0 ? (
+                <button className="btn btn-primary" type="button" onClick={openNewForm}>
+                  <Icon name="plus" size={18} />
+                  Add reading
+                </button>
+              ) : (
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                >
+                  Previous page
+                </button>
+              )
             }
           />
         </div>
       ) : (
-        <section className="card table-card">
-          <ReadingsTable readings={readings} onEdit={openEditForm} onDelete={askToDelete} />
-        </section>
+        <>
+          <section className="card table-card">
+            <ReadingsTable readings={readings} onEdit={openEditForm} onDelete={askToDelete} />
+          </section>
+
+          {pagination && (
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              hasPreviousPage={pagination.hasPreviousPage}
+              hasNextPage={pagination.hasNextPage}
+              disabled={loading}
+              onPrevious={() => setPage((current) => Math.max(1, current - 1))}
+              onNext={() => setPage((current) => current + 1)}
+            />
+          )}
+        </>
       )}
 
       {formOpen && (

@@ -1,6 +1,7 @@
 import app from './app.js';
 import { env } from './config/env.js';
 import { pool } from './config/db.js';
+import { closeCacheConnection } from './config/redis.js';
 
 let server;
 
@@ -23,10 +24,12 @@ async function shutdown(signal) {
 
   if (server) {
     server.close(async () => {
+      await closeCacheConnection();
       await pool.end();
       process.exit(0);
     });
   } else {
+    await closeCacheConnection();
     await pool.end();
     process.exit(0);
   }

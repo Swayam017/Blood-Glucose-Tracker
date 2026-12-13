@@ -25,6 +25,8 @@ if (!jwtSecret) {
   throw new Error('JWT_SECRET is missing. Add it to server/.env.');
 }
 
+const redisUrl = process.env.REDIS_URL || '';
+
 export const env = {
   nodeEnv,
   isTest,
@@ -34,4 +36,16 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS) || 10,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+
+  // Redis is optional. When it is not configured, reports are calculated
+  // straight from PostgreSQL and the reminder worker stays disabled.
+  redisUrl,
+  reportCacheEnabled:
+    Boolean(redisUrl) && process.env.REPORT_CACHE_ENABLED !== 'false',
+  reportCacheTtlSeconds: Number(process.env.REPORT_CACHE_TTL_SECONDS) || 300,
+
+  // BullMQ reminder worker configuration.
+  reminderCron: process.env.REMINDER_CRON || '0 20 * * *',
+  reminderTimezone: process.env.REMINDER_TIMEZONE || 'Asia/Kolkata',
+  reminderQueueName: process.env.REMINDER_QUEUE_NAME || 'sweety-daily-reminders',
 };

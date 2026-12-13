@@ -9,6 +9,12 @@ const DEMO_USER = {
   password: 'Demo@123',
 };
 
+const DEMO_DOCTOR = {
+  name: 'Dr. Meera Patel',
+  email: 'doctor@sweety.com',
+  password: 'Doctor@123',
+};
+
 function shiftDaysISO(days) {
   const now = new Date();
   const shifted = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
@@ -17,18 +23,43 @@ function shiftDaysISO(days) {
 }
 
 async function seed() {
-  const passwordHash = await bcrypt.hash(DEMO_USER.password, env.bcryptRounds);
+  const patientPasswordHash = await bcrypt.hash(DEMO_USER.password, env.bcryptRounds);
+  const doctorPasswordHash = await bcrypt.hash(DEMO_DOCTOR.password, env.bcryptRounds);
 
   const userResult = await pool.query(
-    `INSERT INTO users (name, email, password_hash)
-     VALUES ($1, $2, $3)
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ($1, $2, $3, 'patient')
      ON CONFLICT (email)
-     DO UPDATE SET name = EXCLUDED.name, password_hash = EXCLUDED.password_hash
+     DO UPDATE SET
+       name = EXCLUDED.name,
+       password_hash = EXCLUDED.password_hash,
+       role = 'patient'
      RETURNING id`,
-    [DEMO_USER.name, DEMO_USER.email, passwordHash]
+    [DEMO_USER.name, DEMO_USER.email, patientPasswordHash]
   );
 
   const userId = userResult.rows[0].id;
+
+  const doctorResult = await pool.query(
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ($1, $2, $3, 'doctor')
+     ON CONFLICT (email)
+     DO UPDATE SET
+       name = EXCLUDED.name,
+       password_hash = EXCLUDED.password_hash,
+       role = 'doctor'
+     RETURNING id`,
+    [DEMO_DOCTOR.name, DEMO_DOCTOR.email, doctorPasswordHash]
+  );
+
+  const doctorId = doctorResult.rows[0].id;
+
+  await pool.query(
+    `INSERT INTO doctor_patients (doctor_id, patient_id)
+     VALUES ($1, $2)
+     ON CONFLICT (doctor_id, patient_id) DO NOTHING`,
+    [doctorId, userId]
+  );
 
   await pool.query('DELETE FROM readings WHERE user_id = $1', [userId]);
 
@@ -77,7 +108,10 @@ async function seed() {
   }
 
   console.log(`Seeded ${readings.length} readings for ${DEMO_USER.email}.`);
-  console.log(`Demo password: ${DEMO_USER.password}`);
+  console.log(`Demo patient password: ${DEMO_USER.password}`);
+  console.log(
+    `Demo doctor: ${DEMO_DOCTOR.email} / ${DEMO_DOCTOR.password} (assigned to ${DEMO_USER.email}).`
+  );
 }
 
 seed()

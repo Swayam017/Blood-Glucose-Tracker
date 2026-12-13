@@ -34,6 +34,25 @@ export function todayISO(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/**
+ * Today's calendar date in a specific IANA timezone (for example Asia/Kolkata).
+ * Used by the reminder job so the schedule and the readings date line up.
+ */
+export function todayISOInTimeZone(timeZone, now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+
+  const values = Object.fromEntries(
+    parts.filter((part) => part.type !== 'literal').map((part) => [part.type, part.value])
+  );
+
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 export function firstDayOfMonth(dateString) {
   return `${dateString.slice(0, 7)}-01`;
 }

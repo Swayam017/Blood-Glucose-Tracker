@@ -1,4 +1,5 @@
 import { withTransaction } from '../config/db.js';
+import { invalidateUserReportCache } from '../config/redis.js';
 import { ApiError } from '../utils/ApiError.js';
 import { duplicateSlotMessage } from '../utils/slots.js';
 import {
@@ -8,7 +9,7 @@ import {
   findReadingById,
   findReadingByIdForUpdate,
   findSlotForDate,
-  listReadings,
+  listReadingsPaginated,
   updateReading,
 } from '../models/readingModel.js';
 import {
@@ -40,9 +41,10 @@ function mapDatabaseError(error, slot) {
 
 export async function createReadingForUser(userId, body) {
   const input = validateReadingInput(body);
+  let reading;
 
   try {
-    return await withTransaction(async (client) => {
+    reading = await withTransaction(async (client) => {
       await lockUser(client, userId);
 
       const readingsToday = await countReadingsForDate(
@@ -71,11 +73,27 @@ export async function createReadingForUser(userId, body) {
   } catch (error) {
     throw mapDatabaseError(error, input.slot);
   }
+
+  await invalidateUserReportCache(userId);
+  return reading;
 }
 
 export async function getReadingsForUser(userId, queryParams = {}) {
   const filters = validateReadingFilters(queryParams);
-  return listReadings(userId, filters);
+  const { readings, total } = await listReadingsPaginated(userId, filters);
+  const totalPages = Math.ceil(total / filters.limit);
+
+  return {
+    readings,
+    pagination: {
+      page: filters.page,
+      limit: filters.limit,
+      total,
+      totalPages,
+      hasPreviousPage: filters.page > 1,
+      hasNextPage: filters.page < totalPages,
+    },
+  };
 }
 
 export async function getReadingForUser(userId, readingId) {
@@ -90,9 +108,10 @@ export async function getReadingForUser(userId, readingId) {
 
 export async function updateReadingForUser(userId, readingId, body) {
   const input = validateReadingInput(body);
+  let reading;
 
   try {
-    return await withTransaction(async (client) => {
+    reading = await withTransaction(async (client) => {
       await lockUser(client, userId);
 
       const existing = await findReadingByIdForUpdate(client, userId, readingId);
@@ -129,6 +148,9 @@ export async function updateReadingForUser(userId, readingId, body) {
   } catch (error) {
     throw mapDatabaseError(error, input.slot);
   }
+
+  await invalidateUserReportCache(userId);
+  return reading;
 }
 
 export async function deleteReadingForUser(userId, readingId) {
@@ -137,4 +159,6 @@ export async function deleteReadingForUser(userId, readingId) {
   if (!deleted) {
     throw new ApiError(404, 'Reading not found.');
   }
+
+  await invalidateUserReportCache(userId);
 }

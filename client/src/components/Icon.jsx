@@ -48,6 +48,7 @@ const paths = {
   ),
   chart: <path d="M4 19V9M10 19V5M16 19v-6M22 19H2" />,
   arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
+  arrowLeft: <path d="M19 12H5M11 18l-6-6 6-6" />,
   check: <path d="m4 12 5 5L20 6" />,
   alert: (
     <>

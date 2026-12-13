@@ -1,10 +1,10 @@
 import { query } from '../config/db.js';
 
-const PUBLIC_FIELDS = 'id, name, email, created_at';
+const PUBLIC_FIELDS = 'id, name, email, role, created_at';
 
 export async function findUserByEmail(email) {
   const result = await query(
-    `SELECT id, name, email, password_hash, created_at
+    `SELECT id, name, email, role, password_hash, created_at
      FROM users
      WHERE email = $1`,
     [email]

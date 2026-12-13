@@ -46,8 +46,19 @@ export default function LoginPage() {
     setServerError('');
 
     try {
-      await login({ email: form.email.trim(), password: form.password });
-      const destination = location.state?.from?.pathname || '/';
+      const loggedInUser = await login({
+        email: form.email.trim(),
+        password: form.password,
+      });
+      const fromPath = location.state?.from?.pathname;
+      const destination =
+        loggedInUser.role === 'doctor'
+          ? fromPath?.startsWith('/doctor')
+            ? fromPath
+            : '/doctor'
+          : fromPath && !fromPath.startsWith('/doctor')
+            ? fromPath
+            : '/';
       navigate(destination, { replace: true });
     } catch (requestError) {
       setServerError(getErrorMessage(requestError, 'Unable to log in. Please try again.'));
@@ -111,6 +122,24 @@ export default function LoginPage() {
           </div>
           <button className="btn btn-ghost btn-small" type="button" onClick={fillDemoAccount}>
             Use demo account
+          </button>
+        </div>
+
+        <div className="demo-account" style={{ marginTop: '10px' }}>
+          <div>
+            <strong>Are you a doctor?</strong>
+            <span>doctor@sweety.com · Doctor@123</span>
+          </div>
+          <button
+            className="btn btn-ghost btn-small"
+            type="button"
+            onClick={() => {
+              setForm({ email: 'doctor@sweety.com', password: 'Doctor@123' });
+              setErrors({});
+              setServerError('');
+            }}
+          >
+            Use doctor account
           </button>
         </div>
 

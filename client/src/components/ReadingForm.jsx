@@ -81,10 +81,14 @@ export default function ReadingForm({
       nextErrors.slot = duplicateSlotMessage(form.slot);
     }
 
-    if (form.value === '') {
+    const trimmedValue = form.value.trim();
+
+    if (trimmedValue === '') {
       nextErrors.value = 'Please enter a glucose value.';
+    } else if (!/^\d+$/.test(trimmedValue)) {
+      nextErrors.value = 'Value must be between 40 and 600 mg/dl.';
     } else {
-      const numericValue = Number(form.value);
+      const numericValue = Number(trimmedValue);
 
       if (!Number.isInteger(numericValue) || numericValue < 40 || numericValue > 600) {
         nextErrors.value = 'Value must be between 40 and 600 mg/dl.';

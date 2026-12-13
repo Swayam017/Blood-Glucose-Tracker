@@ -33,7 +33,7 @@ export async function findReadingById(userId, readingId) {
   return result.rows[0] || null;
 }
 
-export async function listReadings(userId, { from, to, date, limit } = {}) {
+function buildReadingFilter(userId, { from, to, date } = {}) {
   const conditions = ['user_id = $1'];
   const values = [userId];
 
@@ -52,18 +52,58 @@ export async function listReadings(userId, { from, to, date, limit } = {}) {
     conditions.push(`date <= $${values.length}`);
   }
 
-  let sql = `SELECT ${READING_FIELDS}
+  return { conditions, values };
+}
+
+/**
+ * Used by the report service, which needs every reading in a date range.
+ */
+export async function listReadings(userId, filters = {}) {
+  const { conditions, values } = buildReadingFilter(userId, filters);
+
+  const result = await query(
+    `SELECT ${READING_FIELDS}
      FROM readings
      WHERE ${conditions.join(' AND ')}
-     ORDER BY date DESC, ${SLOT_ORDER} ASC, id ASC`;
+     ORDER BY date DESC, ${SLOT_ORDER} ASC, id ASC`,
+    values
+  );
 
-  if (limit) {
-    values.push(limit);
-    sql += ` LIMIT $${values.length}`;
-  }
-
-  const result = await query(sql, values);
   return result.rows;
+}
+
+/**
+ * Paginated version used by GET /api/readings. The count and page queries
+ * use the same filters so total records always match the returned page.
+ */
+export async function listReadingsPaginated(
+  userId,
+  { from, to, date, page = 1, limit = 20 } = {}
+) {
+  const { conditions, values } = buildReadingFilter(userId, { from, to, date });
+  const whereClause = conditions.join(' AND ');
+  const offset = (page - 1) * limit;
+
+  const countResult = await query(
+    `SELECT COUNT(*)::int AS total
+     FROM readings
+     WHERE ${whereClause}`,
+    values
+  );
+
+  const pageResult = await query(
+    `SELECT ${READING_FIELDS}
+     FROM readings
+     WHERE ${whereClause}
+     ORDER BY date DESC, ${SLOT_ORDER} ASC, id ASC
+     LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    [...values, limit, offset]
+  );
+
+  return {
+    readings: pageResult.rows,
+    total: countResult.rows[0].total,
+  };
 }
 
 export async function findReadingByIdForUpdate(client, userId, readingId) {

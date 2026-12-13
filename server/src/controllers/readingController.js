@@ -28,8 +28,12 @@ export const createReading = asyncHandler(async (req, res) => {
 });
 
 export const getReadings = asyncHandler(async (req, res) => {
-  const readings = await getReadingsForUser(req.user.id, req.query);
-  res.status(200).json({ readings });
+  const { readings, pagination } = await getReadingsForUser(
+    req.user.id,
+    req.query
+  );
+
+  res.status(200).json({ readings, pagination });
 });
 
 export const getReading = asyncHandler(async (req, res) => {

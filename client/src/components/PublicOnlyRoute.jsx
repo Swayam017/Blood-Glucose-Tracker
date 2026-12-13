@@ -15,7 +15,15 @@ export default function PublicOnlyRoute() {
   }
 
   if (user) {
-    const destination = location.state?.from?.pathname || '/';
+    const fromPath = location.state?.from?.pathname;
+    const destination =
+      user.role === 'doctor'
+        ? fromPath?.startsWith('/doctor')
+          ? fromPath
+          : '/doctor'
+        : fromPath && !fromPath.startsWith('/doctor')
+          ? fromPath
+          : '/';
     return <Navigate to={destination} replace />;
   }
 

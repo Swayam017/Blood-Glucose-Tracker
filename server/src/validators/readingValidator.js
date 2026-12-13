@@ -2,6 +2,26 @@ import { ApiError } from '../utils/ApiError.js';
 import { isValidDateString, todayISO } from '../utils/dateUtils.js';
 import { SLOT_VALUES } from '../utils/slots.js';
 
+export const DEFAULT_PAGE = 1;
+export const DEFAULT_LIMIT = 20;
+export const MAX_LIMIT = 100;
+
+/**
+ * Accept only whole numbers. This rejects "80.5", "80.0", "1e2" and
+ * non-numeric values with the same message required by the assignment.
+ */
+function parseGlucoseValue(rawValue) {
+  if (typeof rawValue === 'number') {
+    return rawValue;
+  }
+
+  if (typeof rawValue === 'string' && /^\d+$/.test(rawValue.trim())) {
+    return Number(rawValue.trim());
+  }
+
+  return Number.NaN;
+}
+
 /**
  * Validate and normalise the body used to create or update a reading.
  * The API validates independently of the browser form.
@@ -40,13 +60,28 @@ export function validateReadingInput(body = {}, options = {}) {
     throw new ApiError(400, 'Please enter a glucose value.');
   }
 
-  const value = Number(rawValue);
+  const value = parseGlucoseValue(rawValue);
 
   if (!Number.isInteger(value) || value < 40 || value > 600) {
     throw new ApiError(400, 'Value must be between 40 and 600 mg/dl.');
   }
 
   return { date, slot, value };
+}
+
+function parsePositiveInteger(rawValue, fieldName, { defaultValue, max } = {}) {
+  if (rawValue === undefined || rawValue === '') {
+    return defaultValue;
+  }
+
+  const number = Number(rawValue);
+
+  if (!Number.isInteger(number) || number < 1 || (max && number > max)) {
+    const range = max ? `between 1 and ${max}` : '1 or greater';
+    throw new ApiError(400, `The "${fieldName}" query parameter must be a whole number ${range}.`);
+  }
+
+  return number;
 }
 
 export function validateReadingFilters(query = {}) {
@@ -66,15 +101,13 @@ export function validateReadingFilters(query = {}) {
     throw new ApiError(400, 'The "from" date cannot be after the "to" date.');
   }
 
-  if (query.limit !== undefined && query.limit !== '') {
-    const limit = Number(query.limit);
-
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-      throw new ApiError(400, 'The "limit" filter must be a whole number between 1 and 100.');
-    }
-
-    filters.limit = limit;
-  }
+  filters.page = parsePositiveInteger(query.page, 'page', {
+    defaultValue: DEFAULT_PAGE,
+  });
+  filters.limit = parsePositiveInteger(query.limit, 'limit', {
+    defaultValue: DEFAULT_LIMIT,
+    max: MAX_LIMIT,
+  });
 
   return filters;
 }

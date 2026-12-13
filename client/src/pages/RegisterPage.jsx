@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout';
 import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
@@ -120,10 +120,19 @@ export default function RegisterPage() {
             {errors.password && <p className="field-error">{errors.password}</p>}
           </div>
 
+          {/* New accounts always register as patients. The role selector is intentionally omitted */}
+
           <button className="btn btn-primary btn-full" type="submit" disabled={submitting}>
             {submitting ? 'Creating account...' : 'Create account'}
           </button>
         </form>
+
+        <div className="demo-account doctor-demo-hint">
+          <div>
+            <strong>Doctor account?</strong>
+            <span>doctor@sweety.com · Doctor@123</span>
+          </div>
+        </div>
 
         <p className="auth-switch">
           Already have an account? <Link to="/login">Log in</Link>

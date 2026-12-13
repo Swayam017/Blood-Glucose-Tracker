@@ -34,3 +34,23 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   req.user = user;
   next();
 });
+
+/**
+ * Role checks always run after `authenticate`, so a client can never gain a
+ * role by simply editing local storage or a request body.
+ */
+export function requireRole(...allowedRoles) {
+  return function roleGuard(req, res, next) {
+    if (!req.user) {
+      return next(new ApiError(401, 'Authentication required.'));
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return next(
+        new ApiError(403, 'You do not have permission to access this resource.')
+      );
+    }
+
+    return next();
+  };
+}

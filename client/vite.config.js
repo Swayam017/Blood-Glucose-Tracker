@@ -3,10 +3,14 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: './src/tests/setup.js',
+  },
   server: {
     port: 5173,
     proxy: {
-      // The React app calls /api/... and Vite forwards it to Express in development.
       '/api': {
         target: 'http://localhost:5000',
         changeOrigin: true,

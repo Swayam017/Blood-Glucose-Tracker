@@ -202,6 +202,68 @@ describe('Blood glucose readings', () => {
     );
   });
 
+  it('allows updating a reading when the day already has 4 readings', async () => {
+    const { token } = await registerUser();
+    const date = todayISO();
+    const slots = ['morning', 'after_breakfast', 'after_lunch', 'after_dinner'];
+    let targetId;
+
+    for (const slot of slots) {
+      const created = await postReading(token, { date, slot, value: 110 });
+      if (slot === 'after_lunch') targetId = created.body.reading.id;
+    }
+
+    const response = await request(app)
+      .put(`/api/readings/${targetId}`)
+      .set(auth(token))
+      .send({ date, slot: 'after_lunch', value: 142 });
+
+    expect(response.status).toBe(200);
+    expect(response.body.reading.value).toBe(142);
+  });
+
+  it('rejects moving a reading onto another date that already has 4 readings', async () => {
+    const { token } = await registerUser();
+    const today = todayISO();
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterday = todayISO(yesterdayDate);
+
+    for (const slot of ['morning', 'after_breakfast', 'after_lunch', 'after_dinner']) {
+      await postReading(token, { date: yesterday, slot, value: 105 });
+    }
+
+    const todayReading = await postReading(token, {
+      date: today,
+      slot: 'morning',
+      value: 112,
+    });
+
+    const response = await request(app)
+      .put(`/api/readings/${todayReading.body.reading.id}`)
+      .set(auth(token))
+      .send({ date: yesterday, slot: 'morning', value: 112 });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe('You can add only 4 readings per day.');
+  });
+
+  it('handles concurrent reading requests safely', async () => {
+    const { token } = await registerUser();
+    const date = todayISO();
+
+    const results = await Promise.all([
+      postReading(token, { date, slot: 'morning', value: 95 }),
+      postReading(token, { date, slot: 'after_breakfast', value: 135 }),
+      postReading(token, { date, slot: 'after_lunch', value: 125 }),
+      postReading(token, { date, slot: 'after_dinner', value: 118 }),
+      postReading(token, { date, slot: 'morning', value: 99 }),
+    ]);
+
+    const statuses = results.map((r) => r.status).sort();
+    expect(statuses).toEqual([201, 201, 201, 201, 409]);
+  });
+
   it('deletes a reading owned by the user', async () => {
     const { token } = await registerUser();
     const created = await postReading(token, { value: 100 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import ErrorBanner from '../components/ErrorBanner';
 import Icon from '../components/Icon';
 import LoadingState from '../components/LoadingState';
+import MonthlyChart from '../components/MonthlyChart';
 import PageHeader from '../components/PageHeader';
 import ReportSection from '../components/ReportSection';
 import { getErrorMessage } from '../services/api';
@@ -96,7 +97,9 @@ export default function ReportsPage() {
         </div>
       </section>
 
-      {error && <ErrorBanner message={error} onRetry={() => setReloadKey((key) => key + 1)} />}
+      {error && (
+        <ErrorBanner message={error} onRetry={() => setReloadKey((key) => key + 1)} />
+      )}
 
       {loading ? (
         <LoadingState label="Building your reports..." />
@@ -109,6 +112,17 @@ export default function ReportsPage() {
             showReadings
             emptyMessage="There are no readings on this day. Try another date or add a reading first."
           />
+
+          <section className="card chart-section-card">
+            <div className="section-heading">
+              <div>
+                <span className="section-badge">Trends</span>
+                <h2>Monthly reading chart</h2>
+                <p>Blood glucose values across the selected month</p>
+              </div>
+            </div>
+            <MonthlyChart readings={reports.monthToDate?.readings || []} />
+          </section>
 
           <div className="report-split">
             <ReportSection

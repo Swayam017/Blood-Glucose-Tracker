@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "worker": "node src/jobs/reminderWorker.js",
+    "reminder:once": "node src/jobs/reminderOnce.js",
     "migrate": "node src/db/migrate.js",
     "seed": "node seeds/seed.js",
     "test": "vitest run",
@@ -14,9 +16,11 @@
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "bullmq": "^5.81.6",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
+    "ioredis": "^5.11.1",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.16.3"
   },

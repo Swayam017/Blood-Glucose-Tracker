@@ -1246,6 +1246,48 @@ svg {
   gap: 3px;
 }
 
+/* ---------- Pagination & Doctor ---------- */
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.pagination-summary {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.pagination-summary strong {
+  color: var(--text);
+}
+
+.pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pagination-page {
+  min-width: 54px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.breadcrumb-row {
+  display: flex;
+  align-items: center;
+}
+
 /* ---------- Reports ---------- */
 
 .report-controls {
@@ -1376,6 +1418,41 @@ svg {
 
 .report-split .report-stats {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------- Charts ---------- */
+
+.chart-section-card {
+  padding: 24px;
+}
+
+.chart-wrap {
+  width: 100%;
+  height: 280px;
+  margin-top: 15px;
+}
+
+.chart-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.chart-empty .empty-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.chart-empty p {
+  font-size: 0.86rem;
+  max-width: 360px;
+  margin: 0 auto;
 }
 
 .report-readings {
@@ -1703,6 +1780,16 @@ svg {
   .error-banner {
     align-items: flex-start;
     flex-wrap: wrap;
+  }
+
+  .pagination-bar {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .pagination-actions {
+    justify-content: space-between;
   }
 }
 
