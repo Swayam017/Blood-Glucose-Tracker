@@ -45,12 +45,12 @@ export default function DoctorDashboardPage() {
     };
   }, [reloadKey]);
 
-  const firstName = user?.name?.split(' ')[0] || 'Doctor';
+  const displayName = user?.name || 'Doctor';
 
   return (
     <div className="page">
       <PageHeader
-        title={`Welcome, ${firstName}`}
+        title={`Welcome, ${displayName}`}
         subtitle="Here are the patients assigned to your care."
       />
 
